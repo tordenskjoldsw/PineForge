@@ -552,7 +552,7 @@ RGB565. It is the one large allocation whose size trades purely against render
 time, because the screen is composed once per stripe, and it came down from
 twelve rows to six when the other side of that trade turned out to be pairing.
 Three came back from the display interface's buffer, which went from 2,040 bytes
-to 510 for a measured millisecond per frame, so the stack paid nothing. BLE and
+to 510 for a measured 3 to 4 ms per slide, so the stack paid nothing. BLE and
 DFU capacity reductions require a complete OTA hardware test because their
 previous undersizing caused an end-of-transfer deadlock.
 

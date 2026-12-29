@@ -48,8 +48,9 @@ use pineforge_ui::{scratch::UiScratch, transition::draw_slide_reveal};
 /// write call, was what a frame paid for. A boot-time benchmark then measured
 /// it: a full panel takes 122 ms at 510 bytes per write and 121 ms at 2,040.
 ///
-/// So 1,530 bytes of static RAM were buying a millisecond. They are worth more
-/// in the transition scratch, where rows save whole passes over the screen.
+/// In a transition the smaller buffer costs a little more than that, 3 to 4 ms.
+/// The 1,530 bytes it frees are still worth more in the transition scratch,
+/// where the rows they pay for save 19 to 39 ms of composing.
 const DISPLAY_BUFFER_BYTES: usize = 2 * 255;
 static DISPLAY_BUFFER: StaticCell<[u8; DISPLAY_BUFFER_BYTES]> = StaticCell::new();
 #[cfg(feature = "ui-animations")]

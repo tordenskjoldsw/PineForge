@@ -181,7 +181,7 @@ jobs:
             #
             # The reserve is 18 KiB, so a build spending the whole ceiling keeps
             # 1,140 bytes over the peak - 6.6 %. The shipping image sits further
-            # back, at 18,868 bytes of stack and 9.1 %. The margin is not
+            # back, at 18,716 bytes of stack and 8.2 %. The margin is not
             # decoration: 17,292 is one reading, and DFU, a notification
             # arriving mid-pairing and the alarm path are all outside it.
             #
