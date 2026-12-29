@@ -105,13 +105,14 @@ The RAM budget in CI is not a design target. It is the hardware ceiling minus a
 stack reserve, and raising it means measuring rather than deciding.
 
 The peak is measured, and it moves: **16,900 bytes** before the heart-rate and
-weather services existed, **17,292** with both. Roughly 200 bytes a service,
+weather services existed, **17,292** with both, and **17,364** on the shipping
+`1.0.2` image, the highest reading so far. Roughly 200 bytes a service,
 which is the half of a service's cost that is easy to miss - the other is the
 attribute table it takes out of the statics. Adding a BLE service therefore
 means re-measuring, not just checking the budget.
 
-The reserve is 18 KiB, so a build spending the whole ceiling keeps 6.6 % over
-the peak and the shipping image keeps 9.1 %. The margin is not decoration: that
+The reserve is 18 KiB, so a build spending the whole ceiling keeps 6.2 % over
+the peak and the shipping image keeps 7.8 %. The margin is not decoration: that
 figure is one reading, and DFU, a notification arriving mid-pairing and the
 alarm path are all outside it.
 That distinction was learned the expensive way: a budget set as a target once
@@ -516,8 +517,8 @@ The two are not the same kind of limit, because they fail in opposite ways:
 
 - **RAM** is the tight one, and it is not a target. It is the 65,528-byte
   region minus an 18 KiB stack reserve, and that reserve stands against a
-  measured 17,292-byte pairing peak - a hardware observation read off the
-  diagnostics screen, not a build output. A static that outgrows what is left
+  measured 17,364-byte pairing peak - a hardware observation read off the
+  watch's own screen, not a build output. A static that outgrows what is left
   eats into the stack, and the failure is silent, on hardware, and late.
   Diagnostics is held to the same ceiling rather than a looser one: it pairs
   over the same radio with the same elliptic curve underneath, and an

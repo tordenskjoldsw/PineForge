@@ -69,7 +69,7 @@ milestone should leave the sealed PineTime in a testable and recoverable state.
   paid for by the display driver's write buffer instead of the stack. Opening
   the touch screen went from 319 to 284 ms and leaving it from 254 to 239, and
   pairing was run again from nothing. Measured on the `1.0.1+2` diagnostics
-  package; the shipping image itself had not been on a watch when it was tagged.
+  package; the shipping image was flashed and paired from nothing afterwards.
 
 Work that has landed on `main` but not in a tagged release is marked
 *unreleased* below. Everything else in a **Complete** section has shipped.

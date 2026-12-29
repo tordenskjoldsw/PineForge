@@ -171,7 +171,8 @@ jobs:
             #
             # Measured on hardware, and re-measured whenever a BLE service is
             # added, because the peak moves with them: **16,900 bytes** before
-            # the heart-rate and weather services existed, **17,292** with both.
+            # the heart-rate and weather services existed, **17,292** with both,
+            # and **17,364** on the shipping `1.0.2` image.
             # Some 200 bytes per service, which is the second half of what a
             # service costs - the first is the attribute table it takes out of
             # the statics below.
@@ -183,9 +184,9 @@ jobs:
             # this budget 456 bytes too loose and broke pairing.
             #
             # The reserve is 18 KiB, so a build spending the whole ceiling keeps
-            # 1,140 bytes over the peak - 6.6 %. The shipping image sits further
-            # back, at 18,716 bytes of stack and 8.2 %. The margin is not
-            # decoration: 17,292 is one reading, and DFU, a notification
+            # 1,068 bytes over the peak - 6.2 %. The shipping image sits further
+            # back, at 18,716 bytes of stack and 7.8 %. The margin is not
+            # decoration: 17,364 is one reading, and DFU, a notification
             # arriving mid-pairing and the alarm path are all outside it.
             #
             # Two regressions reached hardware through this number before it was

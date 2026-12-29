@@ -27,7 +27,7 @@ use embedded_graphics::{
 /// `flip-link` puts the stack below the statics - and the deepest path this
 /// firmware has is the elliptic-curve arithmetic of a key exchange, which the
 /// controller runs in a high-priority interrupt nested on top of whatever was
-/// drawing. Measured on hardware, that peak is 17,292 bytes.
+/// drawing. Measured on hardware, that peak is 17,364 bytes.
 ///
 /// At 12 the stack was 16,460 and every pairing attempt rebooted the watch, so
 /// it went to 6. The three rows since are not taken from the stack: they were
