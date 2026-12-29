@@ -91,44 +91,6 @@ impl Default for UiScratch {
     }
 }
 
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    /// The one way the row walk above can be wrong, and nothing else sees it.
-    ///
-    /// Colours arrive across the caller's rectangle, not across the part of it
-    /// that lands in the stripe. Advancing by the intersection's width instead
-    /// pulls the next row's colours into this one - a shear, not a gap. It
-    /// still writes every pixel, so the opacity checks that guard the screens
-    /// stay green while the picture slides apart, and a transition is the only
-    /// place it would ever show.
-    #[test]
-    fn a_rectangle_wider_than_the_stripe_keeps_its_rows_apart() {
-        let mut scratch = UiScratch::new();
-        scratch.prepare_stripe(Rectangle::new(Point::new(24, 0), Size::new(12, 240)));
-
-        // Overhangs the stripe on both sides, the way a run of text does.
-        let area = Rectangle::new(Point::new(20, 5), Size::new(20, 3));
-        scratch
-            .fill_contiguous(&area, (0..60).map(|index| Rgb565::new(0, index, 0)))
-            .expect("the scratch accepts every write");
-
-        for row in 0..3 {
-            for column in 0..12 {
-                // The stripe starts four columns into each row the caller
-                // produced, and each row is twenty colours long.
-                let expected = u8::try_from(row * 20 + 4 + column).unwrap();
-                assert_eq!(
-                    scratch.pixels[(5 + row) * scratch.stride() + column],
-                    Rgb565::new(0, expected, 0),
-                    "row {row}, column {column}"
-                );
-            }
-        }
-    }
-}
-
 fn as_usize(value: u32) -> usize {
     usize::try_from(value).unwrap_or(0)
 }
@@ -238,5 +200,43 @@ impl DrawTarget for UiScratch {
             self.pixels[start..start + width].fill(color);
         }
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The one way the row walk above can be wrong, and nothing else sees it.
+    ///
+    /// Colours arrive across the caller's rectangle, not across the part of it
+    /// that lands in the stripe. Advancing by the intersection's width instead
+    /// pulls the next row's colours into this one - a shear, not a gap. It
+    /// still writes every pixel, so the opacity checks that guard the screens
+    /// stay green while the picture slides apart, and a transition is the only
+    /// place it would ever show.
+    #[test]
+    fn a_rectangle_wider_than_the_stripe_keeps_its_rows_apart() {
+        let mut scratch = UiScratch::new();
+        scratch.prepare_stripe(Rectangle::new(Point::new(24, 0), Size::new(12, 60)));
+
+        // Overhangs the stripe on both sides, the way a run of text does.
+        let area = Rectangle::new(Point::new(20, 5), Size::new(20, 3));
+        scratch
+            .fill_contiguous(&area, (0..60).map(|index| Rgb565::new(0, index, 0)))
+            .expect("the scratch accepts every write");
+
+        for row in 0..3 {
+            for column in 0..12 {
+                // The stripe starts four columns into each row the caller
+                // produced, and each row is twenty colours long.
+                let expected = u8::try_from(row * 20 + 4 + column).unwrap();
+                assert_eq!(
+                    scratch.pixels[(5 + row) * scratch.stride() + column],
+                    Rgb565::new(0, expected, 0),
+                    "row {row}, column {column}"
+                );
+            }
+        }
     }
 }

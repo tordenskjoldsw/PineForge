@@ -263,3 +263,202 @@ pub type TransitionOutput = RenderMetrics;
 
 #[cfg(not(feature = "diagnostics"))]
 pub type TransitionOutput = ();
+
+#[cfg(test)]
+mod tests {
+    use core::convert::Infallible;
+    use std::{vec, vec::Vec};
+
+    use embedded_graphics::{Pixel, geometry::Dimensions};
+    use pineforge_state::NavigationDirection;
+
+    use super::*;
+    use crate::{canvas::CanvasError, render::PANEL};
+
+    const EDGE: usize = 240;
+    const MEMORY: usize = 320;
+
+    /// A colour no other pixel of the panel shares, so a misplaced row or
+    /// column cannot pass for the right one.
+    fn incoming(x: usize, y: usize) -> Rgb565 {
+        let channel = |value: usize| u8::try_from(value).unwrap();
+        Rgb565::new(
+            channel(x & 31),
+            channel(y & 63),
+            channel((x >> 5) | ((y >> 6) << 3)),
+        )
+    }
+
+    fn outgoing(x: usize, y: usize) -> Rgb565 {
+        incoming(EDGE - 1 - x, y)
+    }
+
+    struct Pattern;
+
+    impl Paint for Pattern {
+        fn draw_full(
+            &self,
+            canvas: &mut Canvas<'_>,
+            _keep_alive: &mut dyn FnMut(),
+        ) -> Result<(), CanvasError> {
+            let pixels = (0..EDGE).flat_map(|y| (0..EDGE).map(move |x| incoming(x, y)));
+            canvas.fill_contiguous(&PANEL, pixels)
+        }
+    }
+
+    /// Frame memory and window of the controller, photographed at every move.
+    struct FakePanel {
+        memory: Vec<Rgb565>,
+        origin: usize,
+        frames: Vec<Vec<Rgb565>>,
+    }
+
+    impl FakePanel {
+        fn showing_outgoing(origin: usize) -> Self {
+            let mut panel = Self {
+                memory: vec![Rgb565::default(); EDGE * MEMORY],
+                origin,
+                frames: Vec::new(),
+            };
+            for y in 0..EDGE {
+                for x in 0..EDGE {
+                    panel.memory[(origin + y) % MEMORY * EDGE + x] = outgoing(x, y);
+                }
+            }
+            panel
+        }
+
+        fn picture(&self) -> Vec<Rgb565> {
+            (0..EDGE)
+                .flat_map(|y| {
+                    let start = (self.origin + y) % MEMORY * EDGE;
+                    self.memory[start..start + EDGE].iter().copied()
+                })
+                .collect()
+        }
+    }
+
+    impl Dimensions for FakePanel {
+        fn bounding_box(&self) -> Rectangle {
+            PANEL
+        }
+    }
+
+    impl DrawTarget for FakePanel {
+        type Color = Rgb565;
+        type Error = Infallible;
+
+        fn draw_iter<I>(&mut self, pixels: I) -> Result<(), Self::Error>
+        where
+            I: IntoIterator<Item = Pixel<Self::Color>>,
+        {
+            for Pixel(point, color) in pixels {
+                let x = usize::try_from(point.x).unwrap();
+                let y = usize::try_from(point.y).unwrap();
+                self.memory[(self.origin + y) % MEMORY * EDGE + x] = color;
+            }
+            Ok(())
+        }
+    }
+
+    impl ScrollingPanel for FakePanel {
+        const MEMORY_ROWS: u16 = 320;
+
+        fn origin(&self) -> u16 {
+            u16::try_from(self.origin).unwrap()
+        }
+
+        fn fill_memory_rows(&mut self, row: u16, pixels: &[Rgb565]) -> Result<(), Self::Error> {
+            for (index, line) in pixels.chunks_exact(EDGE).enumerate() {
+                let start = (usize::from(row) + index) % MEMORY * EDGE;
+                self.memory[start..start + EDGE].copy_from_slice(line);
+            }
+            Ok(())
+        }
+
+        fn show_from(&mut self, row: u16) -> Result<(), Self::Error> {
+            self.origin = usize::from(row);
+            self.frames.push(self.picture());
+            Ok(())
+        }
+    }
+
+    fn slide(origin: usize, motion: SwipeDirection) -> FakePanel {
+        let mut panel = FakePanel::showing_outgoing(origin);
+        let navigation = Navigation {
+            direction: NavigationDirection::Forward,
+            motion,
+        };
+        let result = draw_slide_reveal(
+            &Pattern,
+            &mut panel,
+            &mut UiScratch::new(),
+            navigation,
+            &mut || {},
+        );
+        assert!(result.is_ok());
+        panel
+    }
+
+    /// The stripe need not divide the panel, so one of them comes out short.
+    ///
+    /// Every frame is checked rather than the last: a short band moved by a
+    /// full one's height would show stale rows for a step and then be painted
+    /// over, which is a flicker on the watch and nothing in the final picture.
+    /// The origins cover a window that wraps, including in the middle of a band.
+    #[test]
+    fn a_vertical_slide_is_whole_at_every_step() {
+        for origin in [0, 80, 160, 317] {
+            for motion in [SwipeDirection::Up, SwipeDirection::Down] {
+                let panel = slide(origin, motion);
+                let stripe = STRIPE_THICKNESS as usize;
+                assert_eq!(panel.frames.len(), EDGE.div_ceil(stripe));
+                let short = (EDGE - 1) % stripe + 1;
+                for (step, frame) in panel.frames.iter().enumerate() {
+                    // Up ends on the short band, down starts with it.
+                    let moved = if motion == SwipeDirection::Up {
+                        ((step + 1) * stripe).min(EDGE)
+                    } else {
+                        short + step * stripe
+                    };
+                    for y in 0..EDGE {
+                        for x in 0..EDGE {
+                            let expected = if motion == SwipeDirection::Up {
+                                if y + moved < EDGE {
+                                    outgoing(x, y + moved)
+                                } else {
+                                    incoming(x, y + moved - EDGE)
+                                }
+                            } else if y < moved {
+                                incoming(x, EDGE - moved + y)
+                            } else {
+                                outgoing(x, y - moved)
+                            };
+                            assert_eq!(
+                                frame[y * EDGE + x],
+                                expected,
+                                "{motion:?} from {origin}, step {step}, ({x}, {y})"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn a_strip_reveal_leaves_the_whole_screen() {
+        for motion in [SwipeDirection::Left, SwipeDirection::Right] {
+            let picture = slide(160, motion).picture();
+            for y in 0..EDGE {
+                for x in 0..EDGE {
+                    assert_eq!(
+                        picture[y * EDGE + x],
+                        incoming(x, y),
+                        "{motion:?}, ({x}, {y})"
+                    );
+                }
+            }
+        }
+    }
+}
