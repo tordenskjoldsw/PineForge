@@ -19,7 +19,8 @@ use embedded_graphics::{
 ///
 /// Pure trade: `STRIPE_THICKNESS * 240 * 2` bytes of scratch against how many
 /// stripes a slide takes. The picture is identical either way; only the number
-/// of SPI rounds changes, 40 stripes here against the 20 that twelve would take.
+/// of passes over the screen changes, 27 here against the 20 that twelve would
+/// take.
 ///
 /// It came down from 12 because the other side of that trade turned out to be
 /// pairing. Every byte of static RAM is a byte the stack does not get -
@@ -32,11 +33,15 @@ use embedded_graphics::{
 /// 10 it was 17,420, which worked with 3 % to spare. At 6 it is 19,336, which
 /// leaves 14 %, and that margin is the point: 16,900 is one reading, and DFU, a
 /// notification arriving mid-pairing and the alarm path are all outside it.
-pub const STRIPE_THICKNESS: u32 = 6;
+///
+/// The three rows above six are not taken from that margin. They were paid for
+/// by the display interface's buffer, which gave up slightly more than they
+/// cost, so the stack is no smaller at 9 than it was at 6.
+pub const STRIPE_THICKNESS: u32 = 9;
 const MAX_SCREEN_EDGE: usize = 240;
 const SCRATCH_PIXELS: usize = STRIPE_THICKNESS as usize * MAX_SCREEN_EDGE;
 
-/// The display task's reusable 2,880-byte rendering workspace.
+/// The display task's reusable 4,320-byte rendering workspace.
 ///
 /// It currently acts as a clipped RGB565 target for slide transitions. Keeping
 /// the storage in this operation-neutral type makes its exclusivity explicit:

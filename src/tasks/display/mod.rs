@@ -43,19 +43,14 @@ use pineforge_ui::{scratch::UiScratch, transition::draw_slide_reveal};
 
 /// Bytes the display interface gathers before it hands them to the SPI bus.
 ///
-/// Eight `EasyDMA` transfers, and the eight is what the number is for. The
-/// nRF52832 caps a transfer at 255 bytes, so embassy splits anything longer -
-/// but the expensive part is not the split. Embassy's errata-109 workaround
-/// runs once per *write call*, not per chunk: a zero-length start, an
-/// interrupt, and a spin on an atomic before the real data moves. `InfiniTime`
-/// pays none of this, which is most of why our bus runs at two thirds of its
-/// nominal rate.
+/// Two `EasyDMA` transfers of the nRF52832's 255-byte maximum. It was eight,
+/// on the theory that embassy's errata-109 workaround, which runs once per
+/// write call, was what a frame paid for. A boot-time benchmark then measured
+/// it: a full panel takes 122 ms at 510 bytes per write and 121 ms at 2,040.
 ///
-/// So the lever is how many write calls a frame takes. At 512 bytes a full
-/// panel took 225 of them; at 2040 it takes 57. Going from 512 to 510 was
-/// tried first, on the theory that the two-byte remainder of 255 + 255 + 2 was
-/// the cost - it changed the call count by one and moved nothing.
-const DISPLAY_BUFFER_BYTES: usize = 8 * 255;
+/// So 1,530 bytes of static RAM were buying a millisecond. They are worth more
+/// in the transition scratch, where rows save whole passes over the screen.
+const DISPLAY_BUFFER_BYTES: usize = 2 * 255;
 static DISPLAY_BUFFER: StaticCell<[u8; DISPLAY_BUFFER_BYTES]> = StaticCell::new();
 #[cfg(feature = "ui-animations")]
 static UI_SCRATCH: StaticCell<UiScratch> = StaticCell::new();

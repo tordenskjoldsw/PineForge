@@ -547,10 +547,12 @@ Those four numbers are the size job's matrix in `.github/workflows/ci.yml`,
 which is where they are maintained. The pair written here has been stale before,
 through two budget raises, so read them there before trusting them here.
 
-The display-transition scratch holds 2,880 bytes - six 240-pixel rows of
+The display-transition scratch holds 4,320 bytes - nine 240-pixel rows of
 RGB565. It is the one large allocation whose size trades purely against render
 time, because the screen is composed once per stripe, and it came down from
-twelve rows when the other side of that trade turned out to be pairing. BLE and
+twelve rows to six when the other side of that trade turned out to be pairing.
+Three came back from the display interface's buffer, which went from 2,040 bytes
+to 510 for a measured millisecond per frame, so the stack paid nothing. BLE and
 DFU capacity reductions require a complete OTA hardware test because their
 previous undersizing caused an end-of-transfer deadlock.
 
