@@ -65,6 +65,11 @@ milestone should leave the sealed PineTime in a testable and recoverable state.
   purpose and documented why; this is what lets the watch answer for that
   without the release notes in hand. Eight bytes of static RAM and no
   behavioural change. Flashed as the `1.0.0+1` package and seen on the watch.
+- `v1.0.2`: released - transitions compose nine rows at a time rather than six,
+  paid for by the display driver's write buffer instead of the stack. Opening
+  the touch screen went from 319 to 284 ms and leaving it from 254 to 239, and
+  pairing was run again from nothing. Measured on the `1.0.1+2` diagnostics
+  package; the shipping image itself had not been on a watch when it was tagged.
 
 Work that has landed on `main` but not in a tagged release is marked
 *unreleased* below. Everything else in a **Complete** section has shipped.
